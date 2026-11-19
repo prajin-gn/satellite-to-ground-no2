@@ -1,0 +1,196 @@
+{
+  "validation_methodology": "Holdout 80/20 & GroupShuffleSplit (5-fold) grouped by monitoring station",
+  "primary_model": {
+    "name": "LightGBM Tuned (1500 trees, heavier reg, path_smooth)",
+    "holdout_metrics": {
+      "mae": 6.820159898312552,
+      "mse": 105.02209426648213,
+      "rmse": 10.248028799065805,
+      "r2": 0.677937591657172
+    },
+    "cross_validation": {
+      "n_splits": 5,
+      "mean_mae": 12.763709262087694,
+      "mean_rmse": 17.03555863705915,
+      "mean_r2": 0.12407256176228128,
+      "folds": [
+        {
+          "fold": 1,
+          "mae": 12.255123863157685,
+          "rmse": 16.07202501440832,
+          "r2": 0.11714150576764037
+        },
+        {
+          "fold": 2,
+          "mae": 13.008663400309182,
+          "rmse": 17.74756377402728,
+          "r2": 0.15628295663792058
+        },
+        {
+          "fold": 3,
+          "mae": 13.850811867132778,
+          "rmse": 18.95137859095566,
+          "r2": 0.14148436686385424
+        },
+        {
+          "fold": 4,
+          "mae": 13.31007853896246,
+          "rmse": 17.3809032349421,
+          "r2": -0.03802950307621411
+        },
+        {
+          "fold": 5,
+          "mae": 11.393868640876368,
+          "rmse": 15.025922570962397,
+          "r2": 0.2434834826182053
+        }
+      ]
+    }
+  },
+  "model_comparison": [
+    {
+      "model": "LightGBM Tuned (1500 trees, heavier reg, path_smooth)",
+      "mae": 6.820159898312552,
+      "rmse": 10.248028799065805,
+      "r2": 0.677937591657172
+    },
+    {
+      "model": "Voting Ensemble (Tuned XGB + Tuned LGBM average)",
+      "mae": 6.8806353751387705,
+      "rmse": 10.29506016636686,
+      "r2": 0.674974720859537
+    },
+    {
+      "model": "Tuned XGBoost (deeper, more trees, more regularization)",
+      "mae": 6.990098525621307,
+      "rmse": 10.392973581012436,
+      "r2": 0.6687628735175093
+    },
+    {
+      "model": "LightGBM (1000 trees, num_leaves=50)",
+      "mae": 7.123192095403995,
+      "rmse": 10.554117337736535,
+      "r2": 0.6584115337566052
+    },
+    {
+      "model": "Stacking Ensemble (XGB + LGBM + Ridge \u2192 Ridge meta)",
+      "mae": 7.24475888074903,
+      "rmse": 10.737278959570958,
+      "r2": 0.6464524478450095
+    },
+    {
+      "model": "XGBoost + Engineered Features (70 features)",
+      "mae": 7.933771481839773,
+      "rmse": 11.404392703739202,
+      "r2": 0.601155425251658
+    },
+    {
+      "model": "BASELINE XGBoost (Original 59 features)",
+      "mae": 9.034079678120358,
+      "rmse": 12.71725449718329,
+      "r2": 0.5040406447615858
+    }
+  ],
+  "feature_importances": [
+    {
+      "feature": "doy_sin",
+      "importance": 0.09577045859562303
+    },
+    {
+      "feature": "doy_cos",
+      "importance": 0.0911806561622585
+    },
+    {
+      "feature": "cloud_fraction",
+      "importance": 0.05912896319183579
+    },
+    {
+      "feature": "tropospheric_NO2_column_number_density",
+      "importance": 0.040282567725227245
+    },
+    {
+      "feature": "trop_x_road_density_3km",
+      "importance": 0.038795369171399634
+    },
+    {
+      "feature": "trop_x_built_5km",
+      "importance": 0.03724406723163117
+    },
+    {
+      "feature": "trop_x_pop_density_5km",
+      "importance": 0.03535942768497032
+    },
+    {
+      "feature": "log_tropomi",
+      "importance": 0.026808036000461544
+    },
+    {
+      "feature": "month_sin",
+      "importance": 0.024859293067859844
+    },
+    {
+      "feature": "month_cos",
+      "importance": 0.024320824625956743
+    },
+    {
+      "feature": "slope_1km",
+      "importance": 0.015513019397684586
+    },
+    {
+      "feature": "EVI_1km",
+      "importance": 0.013910434749163451
+    },
+    {
+      "feature": "population_count_1km",
+      "importance": 0.013320683598507674
+    },
+    {
+      "feature": "major_road_length_km_1km",
+      "importance": 0.012512980935653022
+    },
+    {
+      "feature": "NDVI_1km",
+      "importance": 0.012384774163771331
+    },
+    {
+      "feature": "crops_1km",
+      "importance": 0.012025795202502597
+    },
+    {
+      "feature": "water_1km",
+      "importance": 0.011602712855293016
+    },
+    {
+      "feature": "road_length_km_1km",
+      "importance": 0.011525788792164001
+    },
+    {
+      "feature": "trees_1km",
+      "importance": 0.011461685406223157
+    },
+    {
+      "feature": "grass_1km",
+      "importance": 0.011346299311529634
+    },
+    {
+      "feature": "trees_3km",
+      "importance": 0.011230913216836114
+    },
+    {
+      "feature": "bare_5km",
+      "importance": 0.011038603059013576
+    },
+    {
+      "feature": "EVI_3km",
+      "importance": 0.010923216964320056
+    },
+    {
+      "feature": "bare_1km",
+      "importance": 0.010897575609943717
+    },
+    {
+      "feature": "snow_and_ice_1km",
+      "importance": 0.01084629290119104
+    }
+  ]
+}

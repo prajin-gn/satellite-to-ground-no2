@@ -221,3 +221,9 @@ __marimo__/
 
 # macos
 */.DS_Store
+
+# node
+node_modules/
+
+# data
+data/
