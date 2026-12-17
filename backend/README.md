@@ -5,6 +5,12 @@ FastAPI REST API service for AI-based spatial downscaling of satellite NO₂ map
 ## Setup & Running
 
 ### 1. Environment Setup
+From the project root using `uv`:
+```bash
+uv sync
+source .venv/bin/activate
+```
+Or with `pip` inside `backend/`:
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
@@ -12,9 +18,13 @@ pip install -r requirements.txt
 ```
 
 ### 2. Generate Artifacts & Precomputed Predictions (Already Included)
-If you ever want to re-train the XGBoost pipeline from `integrated_no2_dataset.csv` and recompute the Bengaluru spatial grid:
+If you ever want to re-train all candidate models from `integrated_no2_dataset.csv` and recompute the Bengaluru spatial grid:
 ```bash
-python scripts/prepare_backend_artifacts.py
+uv run python backend/scripts/run_pipeline.py
+```
+To only regenerate the Bengaluru grid & GeoJSON using the active `model.joblib`:
+```bash
+uv run python backend/scripts/run_pipeline.py --grid-only
 ```
 
 ### 3. Start Backend Server
@@ -38,7 +48,7 @@ Interactive OpenAPI docs will be available at: [http://localhost:8000/docs](http
 | `GET` | `/api/data/stations` | All 181 monitoring ground stations with average measurements |
 | `GET` | `/api/data/stations/{id}` | Comprehensive environmental features and recent observations for a station |
 | `GET` | `/api/data/observations` | Paginated training observations with filter parameters |
-| `GET` | `/api/metrics` | Model evaluation metrics (Holdout & 5-Fold Group CV) |
+| `GET` | `/api/metrics` | Model evaluation metrics (Holdout & 5-Fold Random KFold CV) |
 | `GET` | `/api/metrics/predictions` | Validation actual vs predicted scatter and residual data |
 | `POST` | `/api/predict/location` | Run inference on coordinates within Bengaluru |
 | `GET` | `/api/spatial/bengaluru` | Precomputed GeoJSON grid of downscaled NO₂ concentrations |

@@ -9,12 +9,13 @@ router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 def get_dashboard_summary():
     data_summary = data_service.get_dashboard_summary()
     metrics = metrics_service.get_metrics()
-    primary = metrics.get("primary_model", {}).get("holdout_metrics", {})
+    primary_model = metrics.get("primary_model", {})
+    primary = primary_model.get("holdout_metrics", {})
 
     return {
         **data_summary,
         "model_mae": primary.get("mae", 9.03),
         "model_rmse": primary.get("rmse", 12.72),
         "model_r2": primary.get("r2", 0.50),
-        "primary_model_name": "XGBoost Regressor"
+        "primary_model_name": primary_model.get("name", "XGBoost Regressor")
     }
