@@ -32,6 +32,48 @@
             </button>
           </div>
 
+          <!-- Location Search Bar -->
+          <div class="position-relative mb-2">
+            <div class="input-group input-group-sm">
+              <span class="input-group-text bg-white text-secondary">
+                <i class="bi bi-search"></i>
+              </span>
+              <input
+                type="text"
+                class="form-control"
+                v-model="searchQuery"
+                @keyup.enter="searchLocation"
+                placeholder="Search Bengaluru location (e.g., Indiranagar, Whitefield, Silk Board)..."
+              />
+              <button
+                class="btn btn-outline-secondary"
+                type="button"
+                :disabled="searchingLocation || !searchQuery.trim()"
+                @click="searchLocation"
+              >
+                <span v-if="searchingLocation" class="spinner-border spinner-border-sm" role="status"></span>
+                <span v-else>Search</span>
+              </button>
+            </div>
+            <div
+              v-if="searchResults.length > 0"
+              class="list-group position-absolute w-100 shadow-sm mt-1"
+              style="z-index: 1050; max-height: 200px; overflow-y: auto;"
+            >
+              <button
+                v-for="(item, idx) in searchResults"
+                :key="idx"
+                type="button"
+                class="list-group-item list-group-item-action py-2 px-3 small"
+                @click="selectSearchResult(item)"
+              >
+                <div class="fw-semibold text-dark text-truncate">{{ item.display_name }}</div>
+                <small class="text-muted">{{ parseFloat(item.lat).toFixed(4) }}°N, {{ parseFloat(item.lon).toFixed(4) }}°E</small>
+              </button>
+            </div>
+            <div v-if="searchError" class="text-danger small mt-1">{{ searchError }}</div>
+          </div>
+
           <!-- Leaflet Map Picker -->
           <div id="pickerMap" style="height: 420px; border-radius: 6px; border: 1px solid var(--border-color);" class="mb-3"></div>
 
@@ -97,13 +139,13 @@
             <!-- Coordinate & Proximity Metadata -->
             <div class="row g-2 mb-3">
               <div class="col-6">
-                <div class="p-2 border rounded bg-light">
+                <div class="p-2 border rounded bg-light h-100">
                   <div class="text-secondary small" style="font-size: 0.72rem;">SELECTED LAT/LON</div>
                   <div class="fw-semibold text-dark small">{{ predictionResult.latitude?.toFixed(4) }}, {{ predictionResult.longitude?.toFixed(4) }}</div>
                 </div>
               </div>
               <div class="col-6">
-                <div class="p-2 border rounded bg-light">
+                <div class="p-2 border rounded bg-light h-100">
                   <div class="text-secondary small" style="font-size: 0.72rem;">NEAREST CELL</div>
                   <div class="fw-semibold text-dark small text-truncate" :title="predictionResult.nearest_cell_id">{{ predictionResult.nearest_cell_id }} ({{ predictionResult.distance_km?.toFixed(1) }} km)</div>
                 </div>
@@ -188,6 +230,11 @@ const predictionResult = ref(null)
 const predictionError = ref('')
 const activeObservationDate = ref('')
 
+const searchQuery = ref('')
+const searchingLocation = ref(false)
+const searchResults = ref([])
+const searchError = ref('')
+
 let map = null
 let marker = null
 let boundsPolygon = null
@@ -267,9 +314,60 @@ function onManualInput() {
 function resetToCityCenter() {
   latInput.value = 12.9716
   lonInput.value = 77.5946
+  searchResults.value = []
+  searchError.value = ''
   if (marker && map) {
     marker.setLatLng([12.9716, 77.5946])
     map.setView([12.9716, 77.5946], 12)
+  }
+  submitPrediction()
+}
+
+async function searchLocation() {
+  const query = searchQuery.value.trim()
+  if (!query) return
+
+  searchingLocation.value = true
+  searchError.value = ''
+  searchResults.value = []
+
+  try {
+    const params = new URLSearchParams({
+      q: query,
+      format: 'json',
+      limit: '5',
+      viewbox: '77.45,13.15,77.78,12.80',
+      bounded: '1'
+    })
+    const resp = await fetch(`https://nominatim.openstreetmap.org/search?${params.toString()}`, {
+      headers: { Accept: 'application/json' }
+    })
+    if (!resp.ok) throw new Error('Geocoding service unavailable')
+    const data = await resp.json()
+    if (!data || data.length === 0) {
+      searchError.value = 'No matching locations found within Bengaluru bounds.'
+    } else if (data.length === 1) {
+      selectSearchResult(data[0])
+    } else {
+      searchResults.value = data
+    }
+  } catch (err) {
+    searchError.value = 'Could not search location right now. Please try clicking the map.'
+  } finally {
+    searchingLocation.value = false
+  }
+}
+
+function selectSearchResult(item) {
+  const lat = parseFloat(parseFloat(item.lat).toFixed(4))
+  const lon = parseFloat(parseFloat(item.lon).toFixed(4))
+  latInput.value = lat
+  lonInput.value = lon
+  searchResults.value = []
+  searchError.value = ''
+  if (marker && map) {
+    marker.setLatLng([lat, lon])
+    map.setView([lat, lon], 13)
   }
   submitPrediction()
 }

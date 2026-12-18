@@ -1,11 +1,16 @@
 <template>
   <div class="content-container">
     <!-- Header banner -->
-    <div class="mb-4">
-      <h2 class="h4 fw-bold text-dark mb-1">AI-Based Spatial Downscaling of Satellite NO₂ Maps</h2>
-      <p class="text-secondary mb-0" style="font-size: 0.9rem;">
-        High-resolution estimation of surface nitrogen dioxide concentrations across Bengaluru by combining Sentinel-5P TROPOMI satellite observations with multi-buffer environmental features.
-      </p>
+    <div class="mb-4 d-flex justify-content-between align-items-start flex-wrap gap-2">
+      <div>
+        <h2 class="h4 fw-bold text-dark mb-1">AI-Based Spatial Downscaling of Satellite NO₂ Maps</h2>
+        <p class="text-secondary mb-0" style="font-size: 0.9rem;">
+          High-resolution estimation of surface nitrogen dioxide concentrations across Bengaluru by combining Sentinel-5P TROPOMI satellite observations with multi-buffer environmental features.
+        </p>
+      </div>
+      <span v-if="summary.primary_model_name" class="badge badge-accent align-self-center">
+        {{ summary.primary_model_name }}
+      </span>
     </div>
 
     <!-- Loading State -->
@@ -55,7 +60,7 @@
           <div class="metric-card">
             <div class="metric-label">Model R² Score</div>
             <div class="metric-value text-primary">{{ summary.model_r2?.toFixed(3) }}</div>
-            <div class="metric-subtext">50.4% variance explained</div>
+            <div class="metric-subtext">{{ ((summary.model_r2 || 0) * 100).toFixed(1) }}% variance explained</div>
           </div>
         </div>
 

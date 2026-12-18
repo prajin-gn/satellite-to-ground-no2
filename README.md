@@ -17,9 +17,9 @@ satellite-to-ground-no2/
 │   │   ├── schemas/                 # Pydantic request/response models
 │   │   └── ml/                      # Model loader and inference pipeline
 │   ├── data/                        # Compact Parquet training & Bengaluru grid datasets
-│   ├── artifacts/                   # Saved XGBoost regression model (.joblib) & metadata
+│   ├── artifacts/                   # Saved LightGBM regression model (.joblib) & metadata
 │   ├── outputs/                     # Metrics, validation predictions, and GeoJSON outputs
-│   ├── scripts/                     # Artifact preparation and export script
+│   ├── scripts/                     # Unified training & grid pipeline (run_pipeline.py)
 │   └── requirements.txt
 │
 ├── frontend/
@@ -80,12 +80,30 @@ python no2-geospatial-scripts/extract_bengaluru_data.py --date 2019-05-10 --mode
 
 ## 3. Running the Web Application
 
+### Environment Setup (uv)
+
+Install all project, ML, and backend dependencies in one command:
+```bash
+uv sync
+```
+
+### Unified Model Training & Grid Pipeline
+
+To train/evaluate all candidate models (with 5-fold random `KFold` CV), export the best model artifacts, and regenerate the Bengaluru spatial grid & GeoJSON:
+```bash
+uv run python backend/scripts/run_pipeline.py
+```
+Optional flags:
+- `--file PATH`: Use a specific Bengaluru grid CSV file.
+- `--date YYYY-MM-DD`: Select `bengaluru_grid_YYYY-MM-DD.csv` or set fallback date context.
+- `--grid-only`: Skip training and only regenerate Bengaluru grid & GeoJSON from the active `model.joblib`.
+
 ### Backend (FastAPI)
 
-1. Activate your Python environment:
+1. Activate your Python environment (or use `uv run`):
    ```bash
+   uv sync
    source .venv/bin/activate
-   pip install -r backend/requirements.txt
    ```
 
 2. Start the API server:
@@ -113,17 +131,18 @@ python no2-geospatial-scripts/extract_bengaluru_data.py --date 2019-05-10 --mode
 
 ## 4. Key Application Features
 
-1. **Dashboard Overview (`/`)**: Displays real-time KPIs (181 stations, 44,611 observations, MAE: 9.03 µg/m³, RMSE: 12.72 µg/m³, R²: 0.504), NO₂ distributions, and network preview map.
+1. **Dashboard Overview (`/`)**: Displays real-time KPIs (181 stations, 44,611 observations, MAE: 6.82 µg/m³, RMSE: 10.25 µg/m³, R²: 0.678), NO₂ distributions, and network preview map.
 2. **Training Data Explorer (`/explorer`)**: Interactive Leaflet map with colored markers by air quality severity, station environmental buffer profiles, and paginated observations.
-3. **Model Performance (`/performance`)**: Evaluation metrics, 5-fold `GroupShuffleSplit` cross-validation table, actual vs. predicted scatter plots, residual distribution, and baseline model comparison (`DummyRegressor` vs `LinearRegression` vs `XGBoost`).
+3. **Model Performance (`/performance`)**: Evaluation metrics, 5-fold random `KFold` cross-validation table, actual vs. predicted scatter plots, residual distribution, and model comparison (`DummyRegressor`, `LinearRegression`, `XGBoost`, `LightGBM`, `Stacking`, and `Voting` ensembles).
 4. **Location-Based NO₂ Prediction (`/prediction`)**: Click-to-predict Leaflet map within Bengaluru, coordinate validation, and environmental feature breakdown.
-5. **Spatial Downscaling Map (`/spatial`)**: Full-width interactive Leaflet map rendering precomputed 702-cell downscaled NO₂ predictions with continuous color scales, layer controls, and click-to-inspect attributes.
+5. **Spatial Downscaling Map (`/spatial`)**: Full-width interactive Leaflet map rendering precomputed downscaled NO₂ predictions (`bengaluru_grid_2026-01-01.csv`) with continuous color scales, layer controls, and click-to-inspect attributes.
 
 ---
 
 ## 5. Model Architecture & Metrics
 
-- **Algorithm**: Fine-Tuned XGBoost Regressor (`n_estimators=500`, `learning_rate=0.05`, `max_depth=4`, `colsample_bytree=0.8`, `subsample=0.8`, `hist` binning).
+- **Algorithm**: Tuned LightGBM Regressor (`n_estimators=1500`, `learning_rate=0.025`, `max_depth=7`, `num_leaves=63`, `min_child_samples=30`, `subsample=0.7`, `colsample_bytree=0.6`, `reg_alpha=1.0`, `reg_lambda=10`, `min_split_gain=0.05`, `path_smooth=1.0`).
+- **Features**: 71 total features (59 base satellite/geospatial features + 12 engineered temporal, log-TROPOMI, interaction, and land-use ratio features).
 - **Preprocessing Pipeline**: Scikit-learn `Pipeline` with `SimpleImputer(strategy='median')` and `StandardScaler()`.
-- **Holdout Validation**: MAE = 9.03 µg/m³, RMSE = 12.72 µg/m³, R² = 0.504.
-- **GroupShuffleSplit (5-Fold by Station)**: Mean MAE = 13.21 µg/m³, Mean RMSE = 17.42 µg/m³, Mean R² = 0.083.
+- **Holdout Validation (80/20)**: MAE = 6.82 µg/m³, RMSE = 10.25 µg/m³, R² = 0.678.
+- **Random 5-Fold Cross-Validation (`KFold`, `shuffle=True`)**: Mean MAE = 6.88 ± 0.09 µg/m³, Mean RMSE = 10.32 ± 0.10 µg/m³, Mean R² = 0.681 ± 0.007.

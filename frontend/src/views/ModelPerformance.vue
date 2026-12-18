@@ -5,11 +5,11 @@
       <div>
         <h2 class="h4 fw-bold text-dark mb-1">Model Performance & Validation</h2>
         <p class="text-secondary mb-0 small">
-          Quantitative evaluation of the XGBoost regression pipeline against baseline models across spatial and holdout test splits.
+          Quantitative evaluation of {{ modelName }} against baseline and candidate models across cross-validation and holdout test splits.
         </p>
       </div>
       <span class="badge badge-accent align-self-center">
-        Fine-Tuned XGBoost Regressor
+        {{ modelName }}
       </span>
     </div>
 
@@ -50,7 +50,7 @@
             <div class="metric-value text-primary">
               {{ metrics.primary_model?.holdout_metrics?.r2?.toFixed(3) }}
             </div>
-            <div class="metric-subtext">50.4% variance explained on unseen data</div>
+            <div class="metric-subtext">{{ ((metrics.primary_model?.holdout_metrics?.r2 || 0) * 100).toFixed(1) }}% variance explained on unseen data</div>
           </div>
         </div>
 
@@ -61,7 +61,7 @@
               {{ metrics.primary_model?.cross_validation?.mean_mae?.toFixed(2) }}
               <span class="fs-6 text-secondary fw-normal">µg/m³</span>
             </div>
-            <div class="metric-subtext">5-Fold GroupShuffleSplit by station</div>
+            <div class="metric-subtext">{{ cvLabel }}</div>
           </div>
         </div>
       </div>
@@ -125,7 +125,7 @@
             <div class="d-flex justify-content-between align-items-center mb-3">
               <div>
                 <h6 class="fw-bold mb-0">Model Comparison (MAE & RMSE)</h6>
-                <small class="text-secondary">Benchmark: Dummy Regressor vs. Linear Regression vs. XGBoost</small>
+                <small class="text-secondary">Benchmark: Baseline &amp; Candidate Models vs. {{ modelShortName }}</small>
               </div>
               <span class="badge badge-scientific">Benchmark</span>
             </div>
@@ -141,9 +141,9 @@
         <!-- 5-Fold GroupSplit CV Table -->
         <div class="col-lg-6">
           <div class="card border-0 shadow-sm rounded-3 p-4 bg-white h-100">
-            <h6 class="fw-bold mb-2">5-Fold GroupShuffleSplit Cross-Validation</h6>
+            <h6 class="fw-bold mb-2">5-Fold Cross-Validation ({{ cvLabel }})</h6>
             <p class="text-secondary small mb-3">
-              Validation is grouped strictly by monitoring station so that stations in the validation fold have zero observations in training, testing genuine spatial generalizability.
+              {{ metrics.validation_methodology || '5-fold cross-validation across the dataset to evaluate generalization performance.' }}
             </p>
 
             <div class="table-responsive">
@@ -180,7 +180,7 @@
           <div class="card border-0 shadow-sm rounded-3 p-4 bg-white h-100">
             <div class="d-flex justify-content-between align-items-center mb-2">
               <h6 class="fw-bold mb-0">Top Feature Importance (Gain / Weight)</h6>
-              <span class="badge badge-scientific">XGBoost Gain</span>
+              <span class="badge badge-scientific">{{ modelShortName }} Importance</span>
             </div>
             <p class="text-secondary small mb-3">
               Relative contribution of environmental and satellite features to the gradient-boosted decision trees.
@@ -216,12 +216,27 @@
 </template>
 
 <script setup>
-import { ref, onMounted, nextTick } from 'vue'
+import { ref, computed, onMounted, nextTick } from 'vue'
 import { apiService } from '@/services/api'
 import Chart from 'chart.js/auto'
 
 const loading = ref(true)
 const metrics = ref({})
+const modelName = computed(() => metrics.value.primary_model?.name || 'Active Model')
+const modelShortName = computed(() => {
+  const name = modelName.value
+  if (name.toLowerCase().includes('lightgbm') || name.toLowerCase().includes('lgbm')) return 'LightGBM'
+  if (name.toLowerCase().includes('xgboost') || name.toLowerCase().includes('xgb')) return 'XGBoost'
+  if (name.toLowerCase().includes('stacking')) return 'Stacking Ensemble'
+  if (name.toLowerCase().includes('voting')) return 'Voting Ensemble'
+  return name.split('(')[0].trim()
+})
+const cvLabel = computed(() => {
+  const meth = metrics.value.validation_methodology || ''
+  if (meth.toLowerCase().includes('kfold')) return '5-Fold Random KFold CV'
+  if (meth.toLowerCase().includes('groupshufflesplit')) return '5-Fold GroupShuffleSplit by station'
+  return `${metrics.value.primary_model?.cross_validation?.n_splits || 5}-Fold Cross-Validation`
+})
 const chartData = ref({})
 
 let scatterActualChart = null

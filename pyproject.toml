@@ -9,17 +9,22 @@ authors = [
 requires-python = ">=3.14"
 dependencies = [
     "earthengine-api>=1.7.50",
+    "fastapi>=0.168.1",
     "geopandas>=1.2.0",
+    "joblib>=1.6.0",
+    "lightgbm>=4.7.0",
     "matplotlib>=3.11.2",
     "notebook>=7.6.3",
     "numpy>=2.5.3",
     "pandas>=3.0.6",
     "pyarrow>=26.0.0",
+    "pydantic>=2.14.4",
     "pyproj>=3.8.0",
     "pyrosm>=0.28.0",
     "scikit-learn>=1.9.1",
     "seaborn>=0.13.2",
     "shapely>=2.2.0",
+    "uvicorn>=0.58.0",
     "xgboost>=3.4.1",
 ]
 

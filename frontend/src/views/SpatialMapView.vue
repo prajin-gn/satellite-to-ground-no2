@@ -5,7 +5,10 @@
       <div class="d-flex align-items-center gap-3">
         <div>
           <h2 class="h6 fw-bold text-dark mb-0">Bengaluru Downscaled NO₂ Surface Distribution</h2>
-          <small class="text-secondary">Spatial downscaling at ~1.3 km resolution using fine-tuned XGBoost</small>
+          <small class="text-secondary">
+            Spatial downscaling at ~1.3 km resolution using {{ modelName }}
+            <span v-if="gridDate"> ({{ gridDate }})</span>
+          </small>
         </div>
       </div>
 
@@ -26,17 +29,29 @@
           <small class="text-secondary text-nowrap" style="font-size: 0.75rem;">Opacity:</small>
           <input type="range" class="form-range" min="0.1" max="0.9" step="0.05" v-model="gridOpacity" @input="updateOpacity">
         </div>
+
+        <!-- Download Map Image Button -->
+        <button
+          class="btn btn-sm btn-primary-custom d-flex align-items-center gap-1 text-nowrap"
+          :disabled="exporting || loading"
+          @click="downloadMapImage"
+          title="Download map with NO₂ grid overlay as PNG"
+        >
+          <span v-if="exporting" class="spinner-border spinner-border-sm" role="status"></span>
+          <i v-else class="bi bi-download"></i>
+          <span>{{ exporting ? 'Exporting...' : 'Download PNG' }}</span>
+        </button>
       </div>
     </div>
 
     <!-- Map Container -->
-    <div class="position-relative flex-grow-1">
+    <div ref="mapExportRef" class="position-relative flex-grow-1">
       <div id="spatialMap" style="width: 100%; height: 100%;"></div>
 
       <!-- Loading Overlay -->
       <div v-if="loading" class="position-absolute top-50 start-50 translate-middle bg-white p-3 rounded-3 shadow text-center" style="z-index: 1000;">
         <div class="spinner-border spinner-border-sm text-success me-2" role="status"></div>
-        <span class="small fw-semibold text-dark">Loading Bengaluru Spatial Grid (702 cells)...</span>
+        <span class="small fw-semibold text-dark">Loading Bengaluru Spatial Grid...</span>
       </div>
 
       <!-- Floating Legend -->
@@ -100,12 +115,17 @@
 import { ref, onMounted } from 'vue'
 import { apiService } from '@/services/api'
 import L from 'leaflet'
+import html2canvas from 'html2canvas'
 
 const loading = ref(true)
+const exporting = ref(false)
+const mapExportRef = ref(null)
 const showGrid = ref(true)
 const showStations = ref(true)
 const gridOpacity = ref(0.65)
 const inspectedCell = ref(null)
+const modelName = ref('Active Regression Model')
+const gridDate = ref('')
 
 let map = null
 let geojsonLayer = null
@@ -133,15 +153,18 @@ function styleFeature(feature) {
 }
 
 async function initSpatialMap() {
-  map = L.map('spatialMap', { attributionControl: false }).setView([12.975, 77.60], 11)
+  map = L.map('spatialMap', { attributionControl: false, preferCanvas: true }).setView([12.975, 77.60], 11)
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 18
+    maxZoom: 18,
+    crossOrigin: 'anonymous'
   }).addTo(map)
 
   try {
     // 1. Load Bengaluru GeoJSON predictions
     const res = await apiService.getBengaluruSpatialMap()
     const geojsonData = res.data
+    modelName.value = geojsonData?.metadata?.model || 'Active Regression Model'
+    gridDate.value = geojsonData?.metadata?.date || ''
 
     geojsonLayer = L.geoJSON(geojsonData, {
       style: styleFeature,
@@ -240,6 +263,28 @@ function toggleStationsLayer() {
 function updateOpacity() {
   if (!geojsonLayer) return
   geojsonLayer.setStyle((feature) => styleFeature(feature))
+}
+
+async function downloadMapImage() {
+  if (!mapExportRef.value || exporting.value) return
+  exporting.value = true
+  try {
+    const canvas = await html2canvas(mapExportRef.value, {
+      useCORS: true,
+      allowTaint: false,
+      scale: 2,
+      backgroundColor: '#F8FAFC'
+    })
+    const link = document.createElement('a')
+    const dateSuffix = gridDate.value || 'latest'
+    link.download = `bengaluru-no2-spatial-grid-${dateSuffix}.png`
+    link.href = canvas.toDataURL('image/png')
+    link.click()
+  } catch (err) {
+    console.error('Failed to export map image:', err)
+  } finally {
+    exporting.value = false
+  }
 }
 
 onMounted(() => {

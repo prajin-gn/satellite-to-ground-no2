@@ -67,25 +67,25 @@
             <!-- Key metrics row -->
             <div class="row g-2 mb-3">
               <div class="col-6">
-                <div class="p-2 border rounded bg-light">
+                <div class="p-2 border rounded bg-light h-100">
                   <div class="text-secondary small" style="font-size: 0.72rem;">MEAN GROUND NO₂</div>
                   <div class="fw-bold text-dark fs-6">{{ selectedStation.mean_ground_no2 }} µg/m³</div>
                 </div>
               </div>
               <div class="col-6">
-                <div class="p-2 border rounded bg-light">
+                <div class="p-2 border rounded bg-light h-100">
                   <div class="text-secondary small" style="font-size: 0.72rem;">SATELLITE TROPOMI</div>
                   <div class="fw-bold text-dark fs-6">{{ selectedStation.mean_satellite_no2 }} <span style="font-size: 0.7rem;">×10⁻⁵</span></div>
                 </div>
               </div>
               <div class="col-6">
-                <div class="p-2 border rounded bg-light">
+                <div class="p-2 border rounded bg-light h-100">
                   <div class="text-secondary small" style="font-size: 0.72rem;">RECORD COUNT</div>
                   <div class="fw-bold text-dark fs-6">{{ selectedStation.observation_count }} passes</div>
                 </div>
               </div>
               <div class="col-6">
-                <div class="p-2 border rounded bg-light">
+                <div class="p-2 border rounded bg-light h-100">
                   <div class="text-secondary small" style="font-size: 0.72rem;">RANGE [MIN - MAX]</div>
                   <div class="fw-bold text-dark fs-6">{{ selectedStation.min_ground_no2 }} - {{ selectedStation.max_ground_no2 }}</div>
                 </div>
